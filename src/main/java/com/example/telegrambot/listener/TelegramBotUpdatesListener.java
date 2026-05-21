@@ -5,6 +5,8 @@ import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.response.SendResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import com.pengrad.telegrambot.UpdatesListener;
@@ -13,6 +15,8 @@ import java.util.List;
 
 @Component
 public class TelegramBotUpdatesListener implements UpdatesListener {
+
+    private static final Logger log = LoggerFactory.getLogger(TelegramBotUpdatesListener.class);
 
     private static final String START_COMMAND = "/start";
     private static final String WELCOME_MESSAGE = """
@@ -41,26 +45,35 @@ public class TelegramBotUpdatesListener implements UpdatesListener {
     @Override
     public int process(List<Update> updates) {
         for (Update update : updates) {
-            if (update.message() == null || update.message().text() == null) {
-                continue;
+            try {
+                if (update.message() == null || update.message().text() == null) {
+                    continue;
+                }
+
+                String text = update.message().text().trim();
+                long chatId = update.message().chat().id();
+                log.info("Получено сообщение от chatId={}: {}", chatId, text);
+
+                if (isStartCommand(text)) {
+                    sendMessage(chatId, WELCOME_MESSAGE);
+                    continue;
+                }
+
+                notificationTaskService.parseAndSave(text, chatId)
+                        .ifPresentOrElse(
+                                task -> sendMessage(chatId, TASK_SAVED_MESSAGE),
+                                () -> sendMessage(chatId, INVALID_FORMAT_MESSAGE)
+                        );
+            } catch (Exception e) {
+                log.error("Ошибка при обработке сообщения", e);
             }
-
-            String text = update.message().text();
-            long chatId = update.message().chat().id();
-
-            if (START_COMMAND.equals(text)) {
-                sendMessage(chatId, WELCOME_MESSAGE);
-                continue;
-            }
-
-            notificationTaskService.parseAndSave(text, chatId)
-                    .ifPresentOrElse(
-                            task -> sendMessage(chatId, TASK_SAVED_MESSAGE),
-                            () -> sendMessage(chatId, INVALID_FORMAT_MESSAGE)
-                    );
         }
 
         return UpdatesListener.CONFIRMED_UPDATES_ALL;
+    }
+
+    private static boolean isStartCommand(String text) {
+        return START_COMMAND.equals(text) || text.startsWith(START_COMMAND + "@");
     }
 
     public void sendMessage(long chatId, String text) {

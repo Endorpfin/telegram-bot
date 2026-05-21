@@ -1,0 +1,9 @@
+# Скопируйте этот файл как application-local.properties (он в .gitignore)
+# и подставьте свой токен от @BotFather
+
+telegram.bot.token=ВАШ_ТОКЕН_ОТ_BOTFATHER
+
+# При необходимости можно переопределить подключение к БД:
+# spring.datasource.url=jdbc:postgresql://localhost:5432/telegram_bot
+# spring.datasource.username=telegram_user
+# spring.datasource.password=telegram_pass
