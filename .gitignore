@@ -8,3 +8,4 @@ target/
 
 # Не коммитить реальный токен бота
 application-local.properties
+src/main/resources/application-local.properties
